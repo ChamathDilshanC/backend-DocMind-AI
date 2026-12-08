@@ -62,7 +62,7 @@ public class AskQuestionCommandHandler(
         var embeddingTask = GetQuestionEmbeddingAsync(request.Question, cancellationToken);
 
         context.Messages.Add(new Message { ConversationId = conversation.Id, Role = MessageRole.User, Content = request.Question });
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveToConversationAsync(conversation.Id, cancellationToken);
 
         // Recent history only needs the conversation id, so it overlaps with the embedding call and
         // the vector search instead of waiting behind them — one fewer serial round-trip to a
@@ -155,7 +155,7 @@ public class AskQuestionCommandHandler(
         });
 
         conversation.UpdatedAt = DateTime.UtcNow;
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveToConversationAsync(conversation.Id, cancellationToken);
 
         await notificationService.SendChatCompletedAsync(userId, conversation.Id, messageId, cancellationToken);
 
@@ -182,6 +182,22 @@ public class AskQuestionCommandHandler(
         context.Conversations.Add(conversation);
         await context.SaveChangesAsync(cancellationToken);
         return conversation;
+    }
+
+    // Generating an answer can take a long time, and the conversation can be deleted meanwhile (another
+    // tab, "Delete all"). The save then fails, which is an expected outcome rather than a server error.
+    private async Task SaveToConversationAsync(Guid conversationId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            if (await context.Conversations.AnyAsync(c => c.Id == conversationId, cancellationToken)) throw;
+
+            throw new NotFoundException("The conversation was deleted before the answer could be saved.");
+        }
     }
 
     private async Task<float[]> GetQuestionEmbeddingAsync(string question, CancellationToken cancellationToken)
