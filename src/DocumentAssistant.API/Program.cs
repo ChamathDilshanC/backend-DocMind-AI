@@ -87,7 +87,7 @@ builder.Services.AddHangfireServer();
 
 builder.Services.AddHealthChecks()
     .AddNpgSql(builder.Configuration.GetConnectionString("DefaultConnection")!, name: "postgresql", tags: ["db"])
-    .AddRedis(builder.Configuration.GetSection("Redis")["ConnectionString"] ?? "localhost:6379", name: "redis", tags: ["cache"])
+    .AddCheck<RedisHealthCheck>("redis", tags: ["cache"], timeout: TimeSpan.FromSeconds(10))
     .AddCheck<QdrantHealthCheck>("qdrant", tags: ["vector-db"])
     .AddCheck<AiProviderHealthCheck>("ai-provider", tags: ["ai"]);
 

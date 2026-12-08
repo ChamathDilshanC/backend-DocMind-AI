@@ -42,6 +42,10 @@ This is the value for `ConnectionStrings__DefaultConnection`.
    ```
    This is the value for `Redis__ConnectionString`.
 
+Redis is an optional cache. If it is unreachable the API keeps serving chat without it: reads count as
+misses, writes are skipped, `/health` returns 200 with `redis` as `Degraded`, and caching resumes on its
+own once Redis is back.
+
 ## 3. Qdrant Cloud — vector database
 
 1. Create a free cluster at https://cloud.qdrant.io.
@@ -108,7 +112,7 @@ something real rather than a demo, the honest fix is Render's paid instance type
 
 - [ ] `https://<your-service>.onrender.com/` shows the status/documentation page, all four checks green
 - [ ] `https://<your-service>.onrender.com/health/live` returns `Healthy` (this is what Render polls)
-- [ ] `https://<your-service>.onrender.com/health` returns JSON with `"status":"Healthy"` and every one of `postgresql`, `redis`, `qdrant`, `ai-provider` also `Healthy`
+- [ ] `https://<your-service>.onrender.com/health` returns JSON with `"status":"Healthy"` and every one of `postgresql`, `redis`, `qdrant`, `ai-provider` also `Healthy` (a `Degraded` `redis` means the API is running without its cache)
 - [ ] Register a user, log in, get a JWT
 - [ ] Upload a document, confirm it reaches `Completed`
 - [ ] Ask a question in chat, confirm a grounded answer with citations comes back

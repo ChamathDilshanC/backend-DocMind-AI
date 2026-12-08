@@ -1,6 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="DocumentAssistant.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\DocumentAssistant.Application\DocumentAssistant.Application.csproj" />
     <ProjectReference Include="..\DocumentAssistant.Domain\DocumentAssistant.Domain.csproj" />
     <ProjectReference Include="..\DocumentAssistant.Shared\DocumentAssistant.Shared.csproj" />
